@@ -1,0 +1,13 @@
+;; atlas.meta-source/pack: atlas's registry for meta-source. meta-source runs
+;; the pack under babashka (bb.edn); this file is for the JVM tests and for
+;; projects that name the library in their meta-source.edn :deps.
+{:paths ["src"]
+ :deps {io.github.semantic-namespace/atlas
+        {:git/url "https://github.com/semantic-namespace/atlas"
+         :git/sha "1dc2ce2da8c5ce0d09f81ca5fe03aaadd58ea64e"
+         :deps/root "core"}}
+ :aliases
+ {:test {:extra-paths ["test"]
+         :extra-deps {lambdaisland/kaocha {:mvn/version "1.87.1366"}}
+         :main-opts ["-m" "kaocha.runner"]}
+  :local {:override-deps {io.github.semantic-namespace/atlas {:local/root "../atlas/core"}}}}}

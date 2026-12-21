@@ -1,0 +1,16 @@
+{:paths ["src" "bb"]
+ :deps {;; atlas core, and the checkout whose cart example the smoke reads
+        io.github.semantic-namespace/atlas {:git/url "https://github.com/semantic-namespace/atlas"
+                                            :git/sha "1dc2ce2da8c5ce0d09f81ca5fe03aaadd58ea64e"
+                                            :deps/root "core"}
+        io.github.semantic-namespace/meta-source {:git/url "https://github.com/semantic-namespace/meta-source"
+                                                  :git/sha "2e8eadbeab890da34a7c062d0bf6acaaa8a36056"}
+        ;; the packs for Clojure libraries (integrant's, in the smoke)
+        io.github.semantic-namespace/meta-source-packs {:git/url "https://github.com/semantic-namespace/meta-source-packs"
+                                                        :git/sha "db7440789c5fcb790cb32a4adba17a417d4d62d4"}}
+ :tasks {source {:doc "meta-source with atlas.meta-source/pack, at the commits this file pins: bb source <where|uses|deps|data|check|summary|serve> [arg] [--root dir] [--json] [--brief]; settings in <root>/meta-source.edn. From another repo: bb --config <atlas-meta-source-checkout>/bb.edn source ... A project of its own installs meta-source with bbin and names this library in its meta-source.edn :deps."
+                 :requires ([meta-source.cli])
+                 :task (apply meta-source.cli/-main *command-line-args*)}
+         smoke {:doc "meta-source with atlas.meta-source/pack over atlas's cart example and register! calls: definitions, impl vars, uses, dataflow, checks, the cache, the runtime snapshot"
+                :requires ([atlas-pack-smoke])
+                :task (atlas-pack-smoke/-main)}}}

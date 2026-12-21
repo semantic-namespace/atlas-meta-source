@@ -7,9 +7,19 @@
             [clojure.edn :as edn]
             [atlas.registry :as registry]
             [babashka.fs :as fs]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [meta-source.hover :as hover]
             [meta-source.index :as index]))
+
+(def atlas
+  "The atlas checkout this repo's atlas core comes from (bb.edn's git pin, or
+   a local root): the cart example and the invariant fixtures are read from
+   it, as atlas's own ontologies are."
+  (-> (io/resource "atlas/registry.cljc") io/file
+      fs/parent fs/parent fs/parent fs/parent str))
+
+(defn- in-atlas [path] (str (fs/path atlas path)))
 
 (def failures (atom 0))
 
@@ -60,7 +70,7 @@
 
 (defn -main [& _]
   ;; ---- the cart: EDN registry files and the vars carrying :atlas.source/id
-  (let [idx (build {:root "." :registry ["test/app/cart_registry"] :src ["test/app/cart_impl.clj"]})
+  (let [idx (build {:root atlas :registry ["test/app/cart_registry"] :src ["test/app/cart_impl.clj"]})
         w (index/where idx :fn/add-to-cart)]
     (check "where: the EDN entry's line, and the var implementing it"
            (and (= {:file "test/app/cart_registry/functions.edn" :line 34} (:definition w))
@@ -123,8 +133,8 @@
   ;; ---- the cart says the same in its register! calls and its EDN files
   (check "app.cart's 20 register! calls say what app/cart_registry/*.edn say"
          (let [entries #(update-vals (:entities %) :entry)]
-           (= (entries (build {:root "." :src ["test/app/cart.clj"]}))
-              (entries (build {:root "." :registry ["test/app/cart_registry"]})))))
+           (= (entries (build {:root atlas :src ["test/app/cart.clj"]}))
+              (entries (build {:root atlas :registry ["test/app/cart_registry"]})))))
 
   ;; ---- atlas's checks
   (let [root (project {"registry/r.edn" (str "{:fn/untyped {:execution-function/context [:x/a]}\n"
@@ -250,8 +260,8 @@
   ;; ---- invariants' rules: the same failures as their fns
   ;; (atlas.invariant-rules-test runs the fns on the same file)
   (let [failing (edn/read-string (second (re-find #"(?s)\(def failing\s+\"[^\"]*\"\s+(\{.*?\})\)"
-                                                   (slurp "test/fixtures/invariant_rules/entities.clj"))))
-        idx (build {:root "." :src ["core/src/atlas/ontology" "test/fixtures/invariant_rules"]})
+                                                   (slurp (in-atlas "test/fixtures/invariant_rules/entities.clj")))))
+        idx (build {:root atlas :src ["core/src/atlas/ontology" "test/fixtures/invariant_rules"]})
         ;; the fixtures only: atlas's own ontologies have findings of their own
         found (reduce (fn [m {:keys [rule dev-id]}] (update m rule (fnil conj #{}) dev-id))
                       {} (filter #(= "fixture" (namespace (:dev-id %))) (problems idx :rule-violated)))]
@@ -270,9 +280,9 @@
            (= [[:endpoint/a :invariant/endpoints-are-api-tier :error]]
               (map (juxt :dev-id :rule :severity) (problems idx :rule-violated))))
     (check "every ontology file carrying an :invariant/rule is in builtin-rule-files"
-           (= (set (for [f (fs/glob "core/src" "atlas/ontology/*.cljc")
+           (= (set (for [f (fs/glob (in-atlas "core/src") "atlas/ontology/*.cljc")
                          :when (str/includes? (slurp (str f)) ":invariant/rule")]
-                     (str (fs/relativize "core/src" f))))
+                     (str (fs/relativize (in-atlas "core/src") f))))
               (set atlas-pack/builtin-rule-files))))
 
   ;; ---- an ontology's :ontology/impl-key: its entities need a var too
@@ -301,7 +311,7 @@
               (map (juxt :dev-id :shared-with (comp :line :definition) :message) (problems idx :compound-identity-shared)))))
 
   ;; ---- the runtime half: what this process registered, written where meta-source reads it
-  (let [root (project {"registry/functions.edn" (slurp "test/app/cart_registry/functions.edn")})]
+  (let [root (project {"registry/functions.edn" (slurp (in-atlas "test/app/cart_registry/functions.edn"))})]
     (registry/register! :tool/generated :atlas/execution-function #{:tier/service} {:execution-function/context [:x/y]})
     (registry/register! :fn/get-cart :atlas/execution-function #{:tier/service :domain/cart} {:execution-function/context [:session/old]})
     (atlas-pack/snapshot! (str root "/.meta-source/packs/atlas.edn"))
