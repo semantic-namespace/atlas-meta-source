@@ -1,7 +1,7 @@
 {:paths ["src" "bb"]
  :deps {;; atlas core, and the checkout whose cart example the smoke reads
         io.github.semantic-namespace/atlas {:git/url "https://github.com/semantic-namespace/atlas"
-                                            :git/sha "1dc2ce2da8c5ce0d09f81ca5fe03aaadd58ea64e"
+                                            :git/sha "83797565f0187a2ff2212b479d2a338a0079f6ce"
                                             :deps/root "core"}
         io.github.semantic-namespace/meta-source {:git/url "https://github.com/semantic-namespace/meta-source"
                                                   :git/sha "2e8eadbeab890da34a7c062d0bf6acaaa8a36056"}
